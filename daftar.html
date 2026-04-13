@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daftar Wajah - yukCatat</title>
+    <script defer src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #FACC15; }
+        .brutal-shadow { box-shadow: 6px 6px 0px 0px rgba(0,0,0,1); }
+        .brutal-border { border: 4px solid black; }
+        #video-container { position: relative; width: 100%; max-width: 320px; height: 240px; background: black; overflow: hidden; }
+        video { width: 100%; height: 100%; object-fit: cover; }
+        .swal2-popup { border: 4px solid black !important; border-radius: 0px !important; box-shadow: 8px 8px 0px 0px rgba(0,0,0,1) !important; }
+        .swal2-confirm { border: 3px solid black !important; border-radius: 0px !important; font-weight: bold !important; text-transform: uppercase !important; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div class="max-w-[400px] w-full bg-white brutal-border brutal-shadow p-6 flex flex-col items-center">
+        <h2 class="text-2xl font-extrabold uppercase mb-6 italic text-center text-black">Pendaftaran Akun</h2>
+
+        <div class="w-full space-y-4 mb-6">
+            <input type="text" id="nama" placeholder="NAMA LENGKAP" class="w-full p-3 brutal-border font-bold outline-none focus:bg-yellow-50 border-black text-black">
+            <input type="email" id="email" placeholder="EMAIL@ANDA.COM" class="w-full p-3 brutal-border font-bold outline-none focus:bg-yellow-50 border-black text-black">
+        </div>
+
+        <div id="video-container" class="brutal-border border-black mb-4">
+            <video id="video" autoplay muted playsinline></video>
+            <div id="status-ai" class="absolute bottom-2 left-2 bg-red-500 text-white text-[10px] px-2 font-bold uppercase">Memuat AI...</div>
+        </div>
+
+        <p id="pesan" class="text-[10px] font-bold text-center mb-4 uppercase text-black">Pastikan hanya <span class="text-red-600 underline">SATU wajah</span> yang terlihat.</p>
+
+        <button id="btn-daftar" disabled class="w-full py-4 bg-[#22c55e] text-black font-extrabold text-lg brutal-border brutal-shadow opacity-50 cursor-not-allowed transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none border-black">
+            DAFTARKAN WAJAH!
+        </button>
+
+        <a href="index.html" class="mt-4 text-sm font-bold underline uppercase text-black hover:text-red-500">Kembali</a>
+    </div>
+
+    <script>
+        const video = document.getElementById('video');
+        const btnDaftar = document.getElementById('btn-daftar');
+        const statusAi = document.getElementById('status-ai');
+
+        const notify = (title, text, icon, redirect = false) => {
+            Swal.fire({
+                title: title.toUpperCase(),
+                text: text,
+                icon: icon,
+                confirmButtonText: 'OKE SIAP!',
+                confirmButtonColor: '#FACC15',
+                customClass: { confirmButton: 'text-black' }
+            }).then((result) => {
+                if (result.isConfirmed && redirect) {
+                    window.location.href = 'masuk.html';
+                }
+            });
+        };
+
+        async function setupAi() {
+            try {
+                const MODEL_URL = 'https://raw.githubusercontent.com/justadudewhohacks/face-api.js/master/weights';
+                await Promise.all([
+                    faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+                    faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+                    faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
+                ]);
+                startVideo();
+            } catch (err) {
+                notify('Error AI', 'Gagal memuat sistem pengenal wajah.', 'error');
+            }
+        }
+
+        function startVideo() {
+            navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } })
+                .then(stream => {
+                    video.srcObject = stream;
+                    video.onloadedmetadata = () => {
+                        statusAi.innerText = "AI SIAP";
+                        statusAi.classList.replace('bg-red-500', 'bg-green-500');
+                        btnDaftar.disabled = false;
+                        btnDaftar.classList.remove('opacity-50', 'cursor-not-allowed');
+                    };
+                })
+                .catch(() => notify('Kamera', 'Akses kamera ditolak!', 'warning'));
+        }
+
+        btnDaftar.addEventListener('click', async () => {
+            const nama = document.getElementById('nama').value;
+            const email = document.getElementById('email').value;
+
+            if(!nama || !email) return notify('Eits!', 'Isi nama dan email dulu, Mr. Helmi!', 'info');
+
+            statusAi.innerText = "SCANNING...";
+
+            // --- PERBAIKAN LOGIKA AI: DETEKSI SEMUA WAJAH ---
+            // Kita gunakan 'detectAllFaces' alih-alih 'detectSingleFace'
+            const detections = await faceapi.detectAllFaces(video, new faceapi.TinyFaceDetectorOptions())
+                .withFaceLandmarks().withFaceDescriptors();
+
+            // Cek jumlah wajah yang terdeteksi
+            if (detections.length === 0) {
+                notify('Gagal Scan', 'Wajah tidak terdeteksi. Silakan coba lagi!', 'error');
+                statusAi.innerText = "AI SIAP";
+                return;
+            }
+
+            if (detections.length > 1) {
+                // TOLAK JIKA ADA LEBIH DARI SATU WAJAH
+                notify('Ditolak!', `Terdeteksi ${detections.length} wajah! Tolong pastikan hanya Mr. sendiri yang ada di kamera.`, 'warning');
+                statusAi.innerText = "AI SIAP";
+                return;
+            }
+
+            // Jika hanya satu wajah, ambil descriptor-nya
+            const detection = detections[0];
+            const faceDescriptor = JSON.stringify(Array.from(detection.descriptor));
+            // ------------------------------------------------
+
+            try {
+                statusAi.innerText = "SAVING...";
+                const response = await fetch('/api/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ nama, email, faceDescriptor })
+                });
+
+                const contentType = response.headers.get("content-type");
+                if (!contentType || !contentType.includes("application/json")) {
+                    throw new Error("API belum aktif. Periksa file api/register.js di Vercel.");
+                }
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    notify('Berhasil!', `Selamat ${nama}, akunmu sudah terdaftar! Silakan masuk menggunakan wajahmu.`, 'success', true);
+                    btnDaftar.innerText = "TERDAFTAR";
+                    btnDaftar.disabled = true;
+                } else {
+                    throw new Error(result.error || 'Gagal menyimpan data.');
+                }
+            } catch (error) {
+                notify('Gagal Simpan', error.message, 'error');
+            }
+            statusAi.innerText = "AI SIAP";
+        });
+
+        window.onload = () => { setTimeout(setupAi, 500); };
+    </script>
+</body>
+</html>

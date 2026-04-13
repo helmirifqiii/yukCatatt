@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Riwayat Lengkap - MUKAKEU</title>
+    <link rel="icon" type="image/png" href="gambar/icon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #FACC15; color: black; overflow-x: hidden; }
+        .brutal-shadow { box-shadow: 4px 4px 0px 0px rgba(0,0,0,1); }
+        .brutal-border { border: 3px solid black; }
+        .filter-btn { transition: all 0.1s; cursor: pointer; border: 2px solid black; font-size: 8px; font-weight: 900; padding: 4px 8px; text-transform: uppercase; background: white; }
+        .filter-btn.active { background: black; color: white; }
+    </style>
+</head>
+<body class="min-h-screen pb-10 text-black">
+
+    <nav class="sticky top-0 z-50 bg-white border-b-4 border-black p-4 mb-4">
+        <div class="max-w-4xl mx-auto flex justify-between items-center">
+            <a href="pencatatan.html" class="text-xs font-black uppercase underline italic">⬅ Kembali</a>
+            <h1 class="text-sm font-black uppercase italic tracking-tighter">Full Log Transaksi</h1>
+        </div>
+    </nav>
+
+    <div class="max-w-4xl mx-auto px-4">
+        
+        <div class="flex gap-2 mb-4 overflow-x-auto pb-2 no-scrollbar">
+            <button onclick="filterData('semua', this)" class="filter-btn active">Semua</button>
+            <button onclick="filterData('harian', this)" class="filter-btn">Harian</button>
+            <button onclick="filterData('mingguan', this)" class="filter-btn">Mingguan</button>
+            <button onclick="filterData('bulanan', this)" class="filter-btn">Bulanan</button>
+            <button onclick="filterData('tahunan', this)" class="filter-btn">Tahunan</button>
+        </div>
+
+        <div class="bg-white brutal-border brutal-shadow p-4">
+            <div id="stat-full" class="grid grid-cols-2 gap-2 mb-6 border-b-2 border-black pb-4 text-[9px] font-black uppercase italic">
+                <div class="text-green-600">Total Masuk: <span id="full-in">Rp 0</span></div>
+                <div class="text-red-600 text-right">Total Keluar: <span id="full-out">Rp 0</span></div>
+            </div>
+
+            <div class="space-y-4" id="full-list">
+                <p class="text-center py-10 text-[10px] font-bold uppercase animate-pulse italic">Mencari Arsip...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const userEmail = localStorage.getItem('user_email');
+        if (!userEmail) window.location.href = 'masuk.html';
+
+        async function loadAllData(range = 'semua') {
+            const listContainer = document.getElementById('full-list');
+            listContainer.innerHTML = '<p class="text-center py-10 text-[10px] font-bold uppercase animate-pulse italic">Menyaring Data...</p>';
+
+            try {
+                let url = `/api/transaksi?action=AMBIL_RIWAYAT&email=${userEmail}`;
+                if (range !== 'semua') url += `&range=${range}`;
+
+                const res = await fetch(url);
+                const data = await res.json();
+                
+                let html = '';
+                let inTotal = 0, outTotal = 0;
+
+                if (data.length === 0) {
+                    html = '<p class="text-center py-10 text-[10px] font-bold uppercase opacity-30 italic">Data Kosong Pada Periode Ini</p>';
+                } else {
+                    data.forEach(t => {
+                        const isMasuk = t.tipe === 'masuk';
+                        const nominal = parseFloat(t.nominal);
+                        isMasuk ? (inTotal += nominal) : (outTotal += nominal);
+
+                        html += `
+                            <div class="flex justify-between items-center border-b border-black/10 pb-2">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-2 h-8 ${isMasuk ? 'bg-green-500' : 'bg-red-500'} brutal-border"></div>
+                                    <div>
+                                        <p class="text-[10px] font-black uppercase leading-tight">${t.keterangan}</p>
+                                        <p class="text-[7px] font-bold text-gray-400 uppercase tracking-widest">${new Date(t.created_at).toLocaleString('id-ID')}</p>
+                                    </div>
+                                </div>
+                                <p class="text-[11px] font-black ${isMasuk ? 'text-green-600' : 'text-red-600'}">
+                                    ${isMasuk ? '+' : '-'} Rp ${nominal.toLocaleString('id-ID')}
+                                </p>
+                            </div>
+                        `;
+                    });
+                }
+
+                listContainer.innerHTML = html;
+                document.getElementById('full-in').innerText = `Rp ${inTotal.toLocaleString('id-ID')}`;
+                document.getElementById('full-out').innerText = `Rp ${outTotal.toLocaleString('id-ID')}`;
+            } catch (err) { console.error(err); }
+        }
+
+        function filterData(range, btn) {
+            // Update UI Tombol Aktif
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            
+            // Reload Data
+            loadAllData(range);
+        }
+
+        window.onload = () => loadAllData();
+    </script>
+</body>
+</html>

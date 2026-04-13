@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>yukCatatt - Dashboard</title>
+    <link rel="icon" type="image/png" href="gambar/icon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+    <style>
+        /* KUNCI TOTAL: Anti-Geser Samping */
+        html, body { 
+            overflow-x: hidden; 
+            position: relative;
+            max-width: 100%;
+            touch-action: pan-y;
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            background-color: #FACC15; 
+            color: black;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .brutal-shadow { box-shadow: 4px 4px 0px 0px rgba(0,0,0,1); }
+        .brutal-border { border: 3px solid black; }
+        
+        .card-menu:active { transform: translate(2px, 2px); box-shadow: 0px 0px 0px 0px rgba(0,0,0,1); }
+        .card-menu { transition: all 0.1s ease; cursor: pointer; }
+
+        /* PERBAIKAN TOTAL POP-UP INPUT */
+        .swal2-container {
+            overflow-x: hidden !important;
+        }
+        .swal2-popup { 
+            border: 3px solid black !important; 
+            border-radius: 0px !important; 
+            padding: 1rem !important;
+            width: 90% !important; /* Pas di layar HP */
+            max-width: 350px !important;
+            box-shadow: 8px 8px 0px 0px rgba(0,0,0,1) !important;
+        }
+        .swal2-input { 
+            border: 3px solid black !important; 
+            border-radius: 0px !important; 
+            font-size: 16px !important; 
+            margin: 10px auto !important;
+            width: 100% !important;
+            display: block !important;
+            box-sizing: border-box !important; /* Mencegah input 'nendang' keluar */
+        }
+        .swal2-confirm { 
+            border: 3px solid black !important; 
+            border-radius: 0px !important; 
+            text-transform: uppercase !important; 
+            font-weight: 800 !important;
+            width: 100% !important;
+            background-color: black !important;
+            color: white !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-10 text-black">
+
+    <nav class="sticky top-0 z-50 bg-white border-b-4 border-black p-4 mb-4">
+        <div class="max-w-4xl mx-auto flex justify-between items-center">
+            <div>
+                <h1 class="text-xl font-black italic uppercase leading-none">yukCatatt.</h1>
+                <p class="text-[8px] font-bold uppercase tracking-widest">Finance Tracker</p>
+            </div>
+            <div class="text-right">
+                <p id="display-name" class="text-[10px] font-black text-blue-600 uppercase italic">MEMUAT...</p>
+                <button onclick="logout()" class="text-[9px] font-black uppercase underline text-red-500">KELUAR</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-4xl mx-auto px-4">
+        
+        <div class="bg-white brutal-border brutal-shadow p-5 mb-4 text-center">
+            <p class="text-[10px] font-black uppercase mb-1 opacity-60 italic">Sisa Saldo Mr. Helmi</p>
+            <h3 id="total-saldo" class="text-3xl font-black italic truncate">Rp 0</h3>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 mb-6">
+            <div class="bg-green-400 brutal-border brutal-shadow p-3">
+                <p class="text-[8px] font-black uppercase mb-1">Total Masuk</p>
+                <p id="total-masuk" class="text-xs font-black truncate">Rp 0</p>
+            </div>
+            <div class="bg-red-400 brutal-border brutal-shadow p-3">
+                <p class="text-[8px] font-black uppercase mb-1">Total Keluar</p>
+                <p id="total-keluar" class="text-xs font-black truncate">Rp 0</p>
+            </div>
+        </div>
+
+        <h3 class="font-black uppercase text-[10px] mb-3 italic">⚡ Navigasi</h3>
+        <div class="grid grid-cols-4 gap-2 mb-8">
+            <div onclick="openInput('masuk')" class="card-menu bg-white brutal-border brutal-shadow p-3 flex flex-col items-center">
+                <span class="text-lg">➕</span>
+                <p class="text-[7px] font-black uppercase mt-1">Masuk</p>
+            </div>
+            <div onclick="openInput('keluar')" class="card-menu bg-white brutal-border brutal-shadow p-3 flex flex-col items-center">
+                <span class="text-lg">➖</span>
+                <p class="text-[7px] font-black uppercase mt-1">Keluar</p>
+            </div>
+            <div onclick="location.reload()" class="card-menu bg-white brutal-border brutal-shadow p-3 flex flex-col items-center">
+                <span class="text-lg">🔄</span>
+                <p class="text-[7px] font-black uppercase mt-1">Refresh</p>
+            </div>
+            <div onclick="window.location.href='riwayat.html'" class="card-menu bg-white brutal-border brutal-shadow p-3 flex flex-col items-center">
+                <span class="text-lg">📜</span>
+                <p class="text-[7px] font-black uppercase mt-1">Riwayat</p>
+            </div>
+        </div>
+
+        <div class="bg-white brutal-border brutal-shadow p-4 mb-4">
+            <h3 class="font-black uppercase text-[10px] mb-4 italic border-b-2 border-black inline-block">📜 5 Transaksi Terakhir</h3>
+            <div class="space-y-3" id="tabel-body-mobile">
+                <p class="text-center py-4 text-[10px] font-bold uppercase animate-pulse">Sinkronisasi Data...</p>
+            </div>
+            
+            <button onclick="window.location.href='riwayat.html'" class="w-full mt-4 py-2 bg-black text-white text-[9px] font-black uppercase italic brutal-shadow active:translate-y-1 active:shadow-none transition-all">
+                Lihat Semua Riwayat ➔
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const userEmail = localStorage.getItem('user_email');
+        const userName = localStorage.getItem('user_name');
+
+        if (!userName || !userEmail) {
+            window.location.href = 'masuk.html';
+        } else {
+            document.getElementById('display-name').innerText = userName;
+        }
+
+        async function loadTransactions() {
+            try {
+                const res = await fetch(`/api/transaksi?action=AMBIL_RIWAYAT&email=${userEmail}&limit=5`);
+                const data = await res.json();
+                
+                const resFull = await fetch(`/api/transaksi?action=AMBIL_RIWAYAT&email=${userEmail}`);
+                const dataFull = await resFull.json();
+
+                let html = '';
+                let saldo = 0, masuk = 0, keluar = 0;
+
+                dataFull.forEach(t => {
+                    const nom = parseFloat(t.nominal);
+                    if (t.tipe === 'masuk') { masuk += nom; saldo += nom; }
+                    else { keluar += nom; saldo -= nom; }
+                });
+
+                if (data.length === 0) {
+                    html = '<p class="text-center py-6 text-[10px] font-bold uppercase opacity-30 italic">Belum ada catatan</p>';
+                } else {
+                    data.forEach(t => {
+                        const isM = t.tipe === 'masuk';
+                        html += `
+                            <div class="flex justify-between items-center border-b border-black/10 pb-2">
+                                <div class="flex items-center gap-2">
+                                    <div class="w-1 h-5 ${isM ? 'bg-green-500' : 'bg-red-500'}"></div>
+                                    <div>
+                                        <p class="text-[10px] font-black uppercase leading-tight">${t.keterangan}</p>
+                                        <p class="text-[7px] font-bold text-gray-400 uppercase">${new Date(t.created_at).toLocaleDateString('id-ID')}</p>
+                                    </div>
+                                </div>
+                                <p class="text-[10px] font-black ${isM ? 'text-green-600' : 'text-red-600'}">
+                                    ${isM ? '+' : '-'} Rp ${parseFloat(t.nominal).toLocaleString('id-ID')}
+                                </p>
+                            </div>
+                        `;
+                    });
+                }
+
+                document.getElementById('tabel-body-mobile').innerHTML = html;
+                document.getElementById('total-saldo').innerText = `Rp ${saldo.toLocaleString('id-ID')}`;
+                document.getElementById('total-masuk').innerText = `Rp ${masuk.toLocaleString('id-ID')}`;
+                document.getElementById('total-keluar').innerText = `Rp ${keluar.toLocaleString('id-ID')}`;
+            } catch (err) { 
+                document.getElementById('tabel-body-mobile').innerHTML = '<p class="text-red-500 text-[10px] text-center uppercase font-black">Database Error!</p>';
+            }
+        }
+
+        async function openInput(tipe) {
+            const { value: formValues } = await Swal.fire({
+                title: tipe === 'masuk' ? 'INPUT MASUK' : 'INPUT KELUAR',
+                html: `<input id="swal-nominal" type="number" inputmode="numeric" placeholder="Nominal Rp" class="swal2-input"><input id="swal-ket" type="text" placeholder="Catatan" class="swal2-input">`,
+                confirmButtonText: 'SIMPAN',
+                confirmButtonColor: '#000',
+                customClass: {
+                    popup: 'brutal-border',
+                    confirmButton: 'brutal-border'
+                },
+                preConfirm: () => {
+                    const nominal = document.getElementById('swal-nominal').value;
+                    const ket = document.getElementById('swal-ket').value;
+                    if (!nominal || !ket) return Swal.showValidationMessage('Isi semua, Mr.!');
+                    return { nominal, keterangan: ket };
+                }
+            });
+
+            if (formValues) {
+                const res = await fetch('/api/transaksi', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'SIMPAN', email: userEmail, tipe, ...formValues })
+                });
+                if (res.ok) loadTransactions();
+            }
+        }
+
+        function logout() { localStorage.clear(); window.location.href = 'index.html'; }
+        window.onload = loadTransactions;
+    </script>
+</body>
+</html>
